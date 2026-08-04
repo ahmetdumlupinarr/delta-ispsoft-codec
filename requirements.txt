@@ -1,0 +1,3 @@
+# Harici Python paketi gerekmez.
+# Python 3.9+ standart kutuphanesi yeterlidir.
+
