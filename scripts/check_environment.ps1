@@ -4,14 +4,14 @@ $packageRoot = Split-Path -Parent $PSScriptRoot
 $codecPath = Join-Path $packageRoot 'tools\ispsoft_codec.py'
 $patchPath = Join-Path $packageRoot 'tools\ispsoft_pou_patch.py'
 
-Write-Host 'ISPSoft Codec ortam kontrolu'
+Write-Host 'ISPSoft Codec Environment Verification'
 Write-Host ''
 
 $pythonCommand = Get-Command python
 if ($null -eq $pythonCommand) {
     $pythonLauncher = Get-Command py
     if ($null -eq $pythonLauncher) {
-        Write-Host '[HATA] Python bulunamadi. Python 3.9+ kurun.'
+        Write-Host '[ERROR] Python not found. Please install Python 3.9+.'
     }
     else {
         Write-Host "[OK] Python launcher: $($pythonLauncher.Source)"
@@ -24,25 +24,25 @@ else {
 }
 
 if (Test-Path -LiteralPath $codecPath) {
-    Write-Host '[OK] ispsoft_codec.py mevcut.'
+    Write-Host '[OK] ispsoft_codec.py is present.'
 }
 else {
-    Write-Host '[HATA] ispsoft_codec.py bulunamadi.'
+    Write-Host '[ERROR] ispsoft_codec.py not found.'
 }
 
 if (Test-Path -LiteralPath $patchPath) {
-    Write-Host '[OK] ispsoft_pou_patch.py mevcut.'
+    Write-Host '[OK] ispsoft_pou_patch.py is present.'
 }
 else {
-    Write-Host '[HATA] ispsoft_pou_patch.py bulunamadi.'
+    Write-Host '[ERROR] ispsoft_pou_patch.py not found.'
 }
 
 $ispsoft = Get-CimInstance Win32_Process -Filter "Name='NewISPSoft.exe'"
 if ($null -eq $ispsoft) {
-    Write-Host '[OK] ISPSoft kapali.'
+    Write-Host '[OK] ISPSoft is closed.'
 }
 else {
-    Write-Host '[UYARI] ISPSoft acik. Yerinde dosya degisikligi yapmayin.'
+    Write-Host '[WARNING] ISPSoft is currently open. Do not attempt in-place file modifications.'
     $ispsoft | Select-Object ProcessId, Name, ExecutablePath
 }
 
@@ -56,8 +56,8 @@ $sevenZip = $sevenZipCandidates |
     Select-Object -First 1
 
 if ($null -eq $sevenZip) {
-    Write-Host '[BILGI] 7-Zip bulunamadi. .isp islemleri calisir; paket build calismaz.'
+    Write-Host '[INFO] 7-Zip not found. Standard .isp operations will work, but package build requires 7-Zip.'
 }
 else {
-    Write-Host "[OK] 7-Zip: $sevenZip"
+    Write-Host "[OK] 7-Zip executable: $sevenZip"
 }

@@ -5,8 +5,6 @@
 [![Platform](https://img.shields.io/badge/platform-windows-lightgrey.svg)]()
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/ahmetdumlupinarr/delta-ispsoft-codec/pulls)
 
-[ **English** | [🇹🇷 Türkçe](README_TR.md) ]
-
 **Delta ISPSoft Codec** is a lightweight, portable Python toolset designed to inspect, extract, edit, version-control (via Git), and rebuild unprotected **Delta ISPSoft** PLC project containers (`.isp` / `.bak`) and library packages (`.FBU`, `.MPU`, `.FCU`, `.CLU`).
 
 ---
@@ -37,18 +35,16 @@
 
 ```text
 ISPSoft_Codec_Paylasim/
-├── README.md                          # Primary project documentation (English)
-├── README_TR.md                       # Kullanım rehberi (Türkçe)
+├── README.md                          # Primary project documentation
 ├── LICENSE                            # MIT License
 ├── requirements.txt                   # Dependency notice (Python stdlib)
 ├── docs/
-│   ├── ISPSoft_Codec_Decode_Guide.md  # Comprehensive container & byte-format specification (English)
-│   └── ISPSoft_Codec_Decode_Rehberi.md# Kapsamlı konteyner & bayt format rehberi (Türkçe)
+│   └── ISPSoft_Codec_Decode_Guide.md  # Comprehensive container & byte-format specification
 ├── examples/
-│   ├── POU_Kodu_Ornek.st              # Sample Structured Text POU code
-│   └── POU_Degiskenleri_Ornek.txt     # Sample local variable section
+│   ├── POU_Code_Example.st            # Sample Structured Text POU code
+│   └── POU_Variables_Example.txt     # Sample local variable section
 ├── scripts/
-│   └── Ortam_Kontrolu.ps1             # Environment, Python, and 7-Zip verification script
+│   └── check_environment.ps1          # Environment, Python, and 7-Zip verification script
 ├── tools/
 │   ├── ispsoft_codec.py               # Main inspect, extract, build, and bundle CLI
 │   └── ispsoft_pou_patch.py           # Targeted POU patching CLI
@@ -65,7 +61,7 @@ ISPSoft_Codec_Paylasim/
 Run the environment verification script in PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Ortam_Kontrolu.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\check_environment.ps1
 ```
 
 ### 2. Inspect a Container (Read-Only)
@@ -164,7 +160,7 @@ In an unprotected `.isp` container, the source payload is stored as raw DEFLATE 
 | `0x00A6` | 4 bytes | Uncompressed Source CRC-32 Checksum |
 | `0x00AA..EOF` | Variable | Headerless Raw DEFLATE Stream (zlib `wbits=-15`) |
 
-For the complete technical breakdown, header fields, and version warning resolutions, see [docs/ISPSoft_Codec_Decode_Guide.md](file:///docs/ISPSoft_Codec_Decode_Guide.md) or [docs/ISPSoft_Codec_Decode_Rehberi.md](file:///docs/ISPSoft_Codec_Decode_Rehberi.md).
+For the complete technical breakdown, header fields, and version warning resolutions, see [docs/ISPSoft_Codec_Decode_Guide.md](file:///docs/ISPSoft_Codec_Decode_Guide.md).
 
 ---
 

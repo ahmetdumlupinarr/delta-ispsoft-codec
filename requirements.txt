@@ -1,3 +1,2 @@
-# Harici Python paketi gerekmez.
-# Python 3.9+ standart kutuphanesi yeterlidir.
-
+# No external Python packages required.
+# Standard Python 3.9+ library is sufficient.

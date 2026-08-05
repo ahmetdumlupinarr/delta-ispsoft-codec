@@ -1,0 +1,14 @@
+<VAR>
+{
+counter : INT :=  [@@] {VAR}
+(*
+
+*)
+}
+{
+average : LREAL :=  [@@] {VAR}
+(*
+
+*)
+}
+</VAR>
