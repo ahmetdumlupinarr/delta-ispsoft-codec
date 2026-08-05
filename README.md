@@ -1,181 +1,185 @@
 # Delta ISPSoft Codec & Source Tool 🚀
 
-![Python Version](https://img.shields.io/badge/python-3.9%2B-blue.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Platform](https://img.shields.io/badge/platform-windows-lightgrey.svg)
-![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
+[![Python Version](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-windows-lightgrey.svg)]()
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/ahmetdumlupinarr/delta-ispsoft-codec/pulls)
 
-**Delta ISPSoft Codec**, korumasız Delta ISPSoft PLC proje konteynerlerini (`.isp` / `.bak`) ve kütüphane paketlerini (`.FBU`, `.MPU`, `.FCU`, `.CLU`) çözmek, kaynak kodlarına (POU ST kodları, değişkenler, konfigürasyonlar) dönüştürmek, versiyon kontrol sistemlerine (Git) uygun hale getirmek ve güvenle yeniden paketlemek için geliştirilmiş taşınabilir bir araç setidir.
+[ **English** | [🇹🇷 Türkçe](README_TR.md) ]
+
+**Delta ISPSoft Codec** is a lightweight, portable Python toolset designed to inspect, extract, edit, version-control (via Git), and rebuild unprotected **Delta ISPSoft** PLC project containers (`.isp` / `.bak`) and library packages (`.FBU`, `.MPU`, `.FCU`, `.CLU`).
 
 ---
 
 > [!IMPORTANT]
-> ### 🔒 Korumasız / Şifresiz Proje Şartı
-> Bu araç **yalnızca korumasız ve şifresiz** Delta ISPSoft projelerini destekler.
-> - **Şifreli veya kilitli kaynakları kırmaya çalışmaz ve desteklemez.**
-> - ISPSoft içerisinden parola koruması koyulmamış `.isp` / `.bak` dosyalarını açık kaynak format yapısıyla çözümler ve yeniden paketler.
-> - ISPSoft açıkken yapılan değişikliklerin kaybolmaması için işlem yapılmadan önce projenin kapalı olması gerekir.
+> ### 🔒 Prerequisite: Unprotected / Unencrypted Projects Only
+> This tool only operates on **unprotected and password-free** Delta ISPSoft project files.
+> - **It does NOT crack passwords or bypass encrypted/locked POU sources.**
+> - It decodes the raw DEFLATE stream of unencrypted `.isp` / `.bak` containers and re-packs them cleanly according to Delta ISPSoft container specifications.
+> - Always close ISPSoft before performing in-place edits to prevent process lock overrides.
 
 ---
 
-## 🌟 Öne Çıkan Özellikler
+## 🌟 Key Features
 
-- 📦 **Sıfır Harici Python Bağımlılığı**: Temel `.isp` çözme ve derleme işlemleri yalnızca Python standart kütüphanesi (`zlib`, `struct`, `re` vb.) kullanır.
-- 🔄 **Kayıpsız Round-Trip Bütünlüğü**: Projenin orijinal kod sayfasını (örn. `CP1254`), satır sonlarını (`CRLF`/`LF`), CRC-32 değerini ve konteyner başlık yapısını otomatik tespit eder ve korur.
-- 🎯 **POU Bazlı Doğrudan Güncelleme**: Tüm projeyi açıp kapatmadan tek bir POU'nun Structured Text (ST) kodunu veya yerel değişken tablosunu (`LOCAL_VAR`) güvenle yamar.
-- 🛡️ **Güvenlik ve Bütünlük Doğrulaması**:
-  - `NewISPSoft.exe` sürecini kontrol ederek açık proje üzerine çakışan yazımları engeller.
-  - Yanlış veya bozuk başlık durumunda otomatik kardeş `.bak` başlığı kurtarması yapar.
-  - Geçici dosyalar üzerinde CRC-32 ve DEFLATE doğrulaması yapmadan asıl dosyaya dokunmaz.
-- 📦 **FBU / MPU / FCU / CLU Paket Desteği**: Geleneksel ZipCrypto kütüphane paketlerini çıkarır ve taşınabilir 7-Zip entegrasyonu ile yeniden paketler.
+- 📦 **Zero External Dependencies**: Core `.isp` extraction, inspection, and rebuilding rely strictly on Python's standard library (`zlib`, `struct`, `re`, etc.).
+- 🔄 **Lossless Round-Trip Integrity**: Automatically detects and preserves project CodePages (e.g. `CP1254`, `CP1252`), line endings (`CRLF`/`LF`), CRC-32 checksums, and container header structure.
+- 🎯 **Targeted POU Patching**: Inject Structured Text (ST) code or local variable tables (`LOCAL_VAR`) directly into individual POUs without extracting or recompiling the entire project structure.
+- 🛡️ **Safety & Verification First**:
+  - Checks for active `NewISPSoft.exe` processes to prevent file locking conflicts.
+  - Automatically falls back to sibling `.bak` container headers if the `.isp` header contains active lock overlays.
+  - Verifies CRC-32 and DEFLATE stream validity on temporary buffers before touching target files.
+- 📦 **Package Support**: Extract and rebuild `.FBU`, `.MPU`, `.FCU`, and `.CLU` library packages using embedded portable 7-Zip components.
 
 ---
 
-## 📁 Proje Yapısı
+## 📁 Repository Structure
 
 ```text
 ISPSoft_Codec_Paylasim/
-├── README.md                          # Proje tanıtım ve kullanım rehberi
-├── LICENSE                            # MIT Lisans metni
-├── requirements.txt                   # Bağımlılık bilgisi (Stdlib)
+├── README.md                          # Primary project documentation (English)
+├── README_TR.md                       # Kullanım rehberi (Türkçe)
+├── LICENSE                            # MIT License
+├── requirements.txt                   # Dependency notice (Python stdlib)
 ├── docs/
-│   └── ISPSoft_Codec_Decode_Rehberi.md # Kapsamlı konteyner & bayt format rehberi
+│   ├── ISPSoft_Codec_Decode_Guide.md  # Comprehensive container & byte-format specification (English)
+│   └── ISPSoft_Codec_Decode_Rehberi.md# Kapsamlı konteyner & bayt format rehberi (Türkçe)
 ├── examples/
-│   ├── POU_Kodu_Ornek.st              # Örnek Structured Text POU kodu
-│   └── POU_Degiskenleri_Ornek.txt     # Örnek yerel değişken yapısı
+│   ├── POU_Kodu_Ornek.st              # Sample Structured Text POU code
+│   └── POU_Degiskenleri_Ornek.txt     # Sample local variable section
 ├── scripts/
-│   └── Ortam_Kontrolu.ps1             # Sistem, Python ve 7-Zip doğrulama betiği
+│   └── Ortam_Kontrolu.ps1             # Environment, Python, and 7-Zip verification script
 ├── tools/
-│   ├── ispsoft_codec.py               # Ana inspect, extract, build ve bundle aracı
-│   └── ispsoft_pou_patch.py           # Tekil POU güncelleme ve yamalama aracı
+│   ├── ispsoft_codec.py               # Main inspect, extract, build, and bundle CLI
+│   └── ispsoft_pou_patch.py           # Targeted POU patching CLI
 └── vendor/
-    └── 7zip/                          # Taşınabilir 7-Zip bileşenleri (Paket build için)
+    └── 7zip/                          # Portable 7-Zip binaries (for package rebuilding)
 ```
 
 ---
 
-## ⚡ Hızlı Başlangıç
+## ⚡ Quick Start
 
-### 1. Ortam Kontrolü
+### 1. Environment Check
 
-PowerShell terminalinizde ortamı ve bağımlılıkları kontrol edin:
+Run the environment verification script in PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Ortam_Kontrolu.ps1
 ```
 
-### 2. Projeyi Salt Okunur İnceleme (`inspect`)
+### 2. Inspect a Container (Read-Only)
 
-Projenin header yapısını, kod sayfasını ve POU listesini yazma yapmadan görün:
+View container headers, detected code page, source length, and POU inventory without modifying the file:
 
 ```powershell
-python .\tools\ispsoft_codec.py inspect ".\girdi\proje.isp"
+python .\tools\ispsoft_codec.py inspect ".\input\project.isp"
 ```
 
 ---
 
-## 🛠️ Temel Kullanım Senaryoları
+## 🛠️ Common Usage Workflows
 
-### Senaryo A: Kaynağa Çıkar → Düzenle → Yeniden Paketle
+### Workflow A: Extract → Edit → Rebuild
 
-#### 1. Projeyi Kaynak Klasörüne Çıkarın
+#### 1. Extract Project Source
 ```powershell
 python .\tools\ispsoft_codec.py extract `
-  ".\girdi\proje.isp" `
-  ".\calisma\proje-kaynagi"
+  ".\input\project.isp" `
+  ".\work\project-source"
 ```
-Bu işlem sonrasında `pous/` altında `.st` ve `.vars.txt` dosyaları UTF-8 formatında oluşturulur.
+This extracts POUs as `.st` and `.vars.txt` files into `pous/` in UTF-8 format.
 
-#### 2. Kod veya Değişkenleri Düzenleyin
-`pous/` klasöründeki kodları dilediğiniz kod editöründe (VS Code, Notepad++ vb.) düzenleyin.
+#### 2. Edit Source Code
+Edit POU code or variable declarations using any IDE (VS Code, Notepad++, etc.).
 
-#### 3. Yeni `.isp` Dosyasını Oluşturun
+#### 3. Rebuild `.isp` File
 ```powershell
 python .\tools\ispsoft_codec.py build `
-  ".\calisma\proje-kaynagi" `
-  ".\cikti\proje-duzenlenmis.isp"
+  ".\work\project-source" `
+  ".\output\project-modified.isp"
 ```
 
-#### 4. Test İçin Yan Dosyalarla Paketleyin (`bundle`)
+#### 4. Bundle with Associated Sidecar Files for Testing
 ```powershell
 python .\tools\ispsoft_codec.py bundle `
-  ".\calisma\proje-kaynagi" `
-  ".\cikti\test-projesi" `
-  "test-projesi"
+  ".\work\project-source" `
+  ".\output\test-project" `
+  "test-project"
 ```
 
 ---
 
-### Senaryo B: Tek Bir POU'yu Doğrudan Güncelleme (`pou_patch`)
+### Workflow B: Targeted POU Patching (`pou_patch`)
 
-Mevcut bir `.isp` projesindeki belirli bir POU'nun kodunu veya değişkenlerini doğrudan değiştirebilirsiniz:
+Update a single POU's code or local variables directly in an existing project:
 
-**Yeni Çıktı Dosyası Oluşturarak:**
+**Create a New Output File:**
 ```powershell
 python .\tools\ispsoft_pou_patch.py `
-  ".\girdi\proje.isp" `
-  --pou "OrnekFonksiyonBlogu" `
-  --code ".\duzenleme\OrnekFonksiyonBlogu.st" `
-  --vars ".\duzenleme\OrnekFonksiyonBlogu.vars.txt" `
-  --output ".\cikti\proje-duzenlenmis.isp"
+  ".\input\project.isp" `
+  --pou "SampleFunctionBlock" `
+  --code ".\edit\SampleFunctionBlock.st" `
+  --vars ".\edit\SampleFunctionBlock.vars.txt" `
+  --output ".\output\project-modified.isp"
 ```
 
-**Güvenli Yerinde (In-Place) Güncelleme:**
+**Atomic In-Place Patching:**
 ```powershell
 python .\tools\ispsoft_pou_patch.py `
-  ".\girdi\proje.isp" `
-  --pou "OrnekFonksiyonBlogu" `
-  --code ".\duzenleme\OrnekFonksiyonBlogu.st" `
+  ".\input\project.isp" `
+  --pou "SampleFunctionBlock" `
+  --code ".\edit\SampleFunctionBlock.st" `
   --in-place
 ```
 
 ---
 
-### Senaryo C: FBU / MPU / FCU / CLU Paket İşlemleri
+### Workflow C: Library Packages (.FBU / .MPU / .FCU / .CLU)
 
-**Paket Çıkarma:**
+**Extract Package:**
 ```powershell
 python .\tools\ispsoft_codec.py extract-package `
-  ".\girdi\blok.FBU" `
-  ".\calisma\blok-paketi"
+  ".\input\block.FBU" `
+  ".\work\block-package"
 ```
 
-**Paket Yeniden Oluşturma:**
+**Rebuild Package:**
 ```powershell
 python .\tools\ispsoft_codec.py build-package `
-  ".\calisma\blok-paketi" `
-  ".\cikti\blok-duzenlenmis.FBU"
+  ".\work\block-package" `
+  ".\output\block-modified.FBU"
 ```
 
 ---
 
-## 📖 Konteyner Bayt Formatı Özeti
+## 📖 Container Byte Layout Specification
 
-Korumasız bir `.isp` dosyasında veriler başlığın arkasında raw DEFLATE olarak saklanır:
+In an unprotected `.isp` container, the source payload is stored as raw DEFLATE data immediately after the container header:
 
-| Konum | Uzunluk | Açıklama |
+| Offset | Length | Description |
 |---|---:|---|
-| `0x0000..0x00A3` | 164 bayt | ISPSoft Konteyner Başlığı |
-| `0x00A4` | 2 bayt | Sıkıştırma Yöntemi (`8` = DEFLATE) |
-| `0x00A6` | 4 bayt | Açılmış Kaynak Metnin CRC-32 Değeri |
-| `0x00AA..EOF` | Değişken | Zlib Başlıksız Raw DEFLATE Akışı |
+| `0x0000..0x00A3` | 164 bytes | ISPSoft Container Header |
+| `0x00A4` | 2 bytes | Compression Method (`8` = DEFLATE) |
+| `0x00A6` | 4 bytes | Uncompressed Source CRC-32 Checksum |
+| `0x00AA..EOF` | Variable | Headerless Raw DEFLATE Stream (zlib `wbits=-15`) |
 
-Detaylı format şeması, DEFLATE yapısı ve sürüm uyarısı çözümleri için [docs/ISPSoft_Codec_Decode_Rehberi.md](file:///docs/ISPSoft_Codec_Decode_Rehberi.md) dokümanını inceleyebilirsiniz.
-
----
-
-## 🤝 Katkıda Bulunma
-
-Katkılarınızı bekliyoruz! Hata bildirimleri, yeni özellik talepleri ve Pull Request'ler gönderebilirsiniz.
-
-1. Bu repoyu Fork edin.
-2. Yeni bir özellik dalı (branch) oluşturun (`git checkout -b feature/yeniozellik`).
-3. Değişikliklerinizi commit edin (`git commit -m 'Yeni özellik eklendi'`).
-4. Dalınızı push edin (`git push origin feature/yeniozellik`).
-5. Bir Pull Request açın.
+For the complete technical breakdown, header fields, and version warning resolutions, see [docs/ISPSoft_Codec_Decode_Guide.md](file:///docs/ISPSoft_Codec_Decode_Guide.md) or [docs/ISPSoft_Codec_Decode_Rehberi.md](file:///docs/ISPSoft_Codec_Decode_Rehberi.md).
 
 ---
 
-## 📜 Lisans
+## 🤝 Contributing
 
-Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır. Dahili taşınabilir 7-Zip bileşenleri kendi özgün lisansı (`vendor/7zip/License.txt`) kapsamındadır.
+Contributions are welcome! Please feel free to open issues or submit Pull Requests.
+
+1. Fork the Repository
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+---
+
+## 📜 License
+
+Distributed under the [MIT License](LICENSE). Embedded portable 7-Zip binaries are redistributed under their respective license (`vendor/7zip/License.txt`).
