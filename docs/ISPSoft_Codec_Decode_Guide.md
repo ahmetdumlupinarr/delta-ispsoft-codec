@@ -24,19 +24,17 @@ To **rebuild** `.FBU`, `.MPU`, `.FCU`, and `.CLU` library packages, 7-Zip is req
 ## 2. Package Structure
 
 ```text
-ISPSoft_Codec_Paylasim/
+delta-ispsoft-codec/
 ├─ README.md
-├─ README_TR.md
 ├─ LICENSE
 ├─ requirements.txt
 ├─ docs/
-│  ├─ ISPSoft_Codec_Decode_Guide.md
-│  └─ ISPSoft_Codec_Decode_Rehberi.md
+│  └─ ISPSoft_Codec_Decode_Guide.md
 ├─ examples/
-│  ├─ POU_Kodu_Ornek.st
-│  └─ POU_Degiskenleri_Ornek.txt
+│  ├─ POU_Code_Example.st
+│  └─ POU_Variables_Example.txt
 ├─ scripts/
-│  └─ Ortam_Kontrolu.ps1
+│  └─ check_environment.ps1
 ├─ tools/
 │  ├─ ispsoft_codec.py
 │  └─ ispsoft_pou_patch.py
@@ -159,7 +157,7 @@ Target POU matches must equal exactly `1`.
 Run from the repository root:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Ortam_Kontrolu.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\check_environment.ps1
 ```
 
 The script reports Python version, codec script availability, active ISPSoft process status, and portable/system 7-Zip installation.

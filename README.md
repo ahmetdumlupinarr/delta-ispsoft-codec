@@ -1,181 +1,72 @@
-# Delta ISPSoft Codec & Source Tool 🚀
+# delta-ispsoft-codec
 
-[![Python Version](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-windows-lightgrey.svg)]()
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/ahmetdumlupinarr/delta-ispsoft-codec/pulls)
+Delta ISPSoft keeps a whole PLC project in one binary `.isp` file, so you can't diff it or open it in a normal editor. These two Python scripts unpack it into plain text files and pack it back.
 
-**Delta ISPSoft Codec** is a lightweight, portable Python toolset designed to inspect, extract, edit, version-control (via Git), and rebuild unprotected **Delta ISPSoft** PLC project containers (`.isp` / `.bak`) and library packages (`.FBU`, `.MPU`, `.FCU`, `.CLU`).
+I worked out the file layout from ISPSoft 3.24 projects. Other versions may differ. If the header doesn't look right, the scripts stop instead of writing.
 
----
+It only works on projects without a password. It doesn't remove passwords or open locked POUs.
 
-> [!IMPORTANT]
-> ### 🔒 Prerequisite: Unprotected / Unencrypted Projects Only
-> This tool only operates on **unprotected and password-free** Delta ISPSoft project files.
-> - **It does NOT crack passwords or bypass encrypted/locked POU sources.**
-> - It decodes the raw DEFLATE stream of unencrypted `.isp` / `.bak` containers and re-packs them cleanly according to Delta ISPSoft container specifications.
-> - Always close ISPSoft before performing in-place edits to prevent process lock overrides.
+## Setup
 
----
-
-## 🌟 Key Features
-
-- 📦 **Zero External Dependencies**: Core `.isp` extraction, inspection, and rebuilding rely strictly on Python's standard library (`zlib`, `struct`, `re`, etc.).
-- 🔄 **Lossless Round-Trip Integrity**: Automatically detects and preserves project CodePages (e.g. `CP1254`, `CP1252`), line endings (`CRLF`/`LF`), CRC-32 checksums, and container header structure.
-- 🎯 **Targeted POU Patching**: Inject Structured Text (ST) code or local variable tables (`LOCAL_VAR`) directly into individual POUs without extracting or recompiling the entire project structure.
-- 🛡️ **Safety & Verification First**:
-  - Checks for active `NewISPSoft.exe` processes to prevent file locking conflicts.
-  - Automatically falls back to sibling `.bak` container headers if the `.isp` header contains active lock overlays.
-  - Verifies CRC-32 and DEFLATE stream validity on temporary buffers before touching target files.
-- 📦 **Package Support**: Extract and rebuild `.FBU`, `.MPU`, `.FCU`, and `.CLU` library packages using embedded portable 7-Zip components.
-
----
-
-## 📁 Repository Structure
-
-```text
-ISPSoft_Codec_Paylasim/
-├── README.md                          # Primary project documentation
-├── LICENSE                            # MIT License
-├── requirements.txt                   # Dependency notice (Python stdlib)
-├── docs/
-│   └── ISPSoft_Codec_Decode_Guide.md  # Comprehensive container & byte-format specification
-├── examples/
-│   ├── POU_Code_Example.st            # Sample Structured Text POU code
-│   └── POU_Variables_Example.txt     # Sample local variable section
-├── scripts/
-│   └── check_environment.ps1          # Environment, Python, and 7-Zip verification script
-├── tools/
-│   ├── ispsoft_codec.py               # Main inspect, extract, build, and bundle CLI
-│   └── ispsoft_pou_patch.py           # Targeted POU patching CLI
-└── vendor/
-    └── 7zip/                          # Portable 7-Zip binaries (for package rebuilding)
-```
-
----
-
-## ⚡ Quick Start
-
-### 1. Environment Check
-
-Run the environment verification script in PowerShell:
+You need Python 3.9 or newer on Windows. There is nothing to install with pip.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\check_environment.ps1
+git clone https://github.com/ahmetdumlupinarr/delta-ispsoft-codec
+cd delta-ispsoft-codec
+python .\tools\ispsoft_codec.py inspect ".\project.isp"
 ```
 
-### 2. Inspect a Container (Read-Only)
+`inspect` only reads the file. It lists the POUs and the text encoding.
 
-View container headers, detected code page, source length, and POU inventory without modifying the file:
+## Unpack, edit, pack
 
 ```powershell
-python .\tools\ispsoft_codec.py inspect ".\input\project.isp"
+python .\tools\ispsoft_codec.py extract ".\project.isp" ".\work"
+# edit the files in .\work
+python .\tools\ispsoft_codec.py build ".\work" ".\project-new.isp"
 ```
 
----
+What you get in `work`:
 
-## 🛠️ Common Usage Workflows
+- `pous/`: code (`.st`) and local variables (`.vars.txt`) of each POU
+- `sections/`: tasks, global variables and similar project sections
+- `data-types/`: your DUTs
+- `project-source.txt`: the full source, for reading only. `build` ignores changes in it.
 
-### Workflow A: Extract → Edit → Rebuild
+Leave `_internal` and `manifest.json` alone, `build` needs them. It won't overwrite the original project.
 
-#### 1. Extract Project Source
+To open the result in ISPSoft you usually want the hardware config files next to it. `bundle` builds the project and copies those too:
+
 ```powershell
-python .\tools\ispsoft_codec.py extract `
-  ".\input\project.isp" `
-  ".\work\project-source"
+python .\tools\ispsoft_codec.py bundle ".\work" ".\output" "test-project"
 ```
-This extracts POUs as `.st` and `.vars.txt` files into `pous/` in UTF-8 format.
 
-#### 2. Edit Source Code
-Edit POU code or variable declarations using any IDE (VS Code, Notepad++, etc.).
+## Change a single POU
 
-#### 3. Rebuild `.isp` File
 ```powershell
-python .\tools\ispsoft_codec.py build `
-  ".\work\project-source" `
-  ".\output\project-modified.isp"
+python .\tools\ispsoft_pou_patch.py ".\project.isp" --pou "MyBlock" --code ".\MyBlock.st" --output ".\project-new.isp"
 ```
 
-#### 4. Bundle with Associated Sidecar Files for Testing
+Add `--vars` to replace the local variables as well. `--in-place` instead of `--output` changes the original file. It refuses to run while ISPSoft is open, and it doesn't make a backup, so keep a copy.
+
+## Library packages
+
+This works for `.FBU`, `.MPU`, `.FCU` and `.CLU`:
+
 ```powershell
-python .\tools\ispsoft_codec.py bundle `
-  ".\work\project-source" `
-  ".\output\test-project" `
-  "test-project"
+python .\tools\ispsoft_codec.py extract-package ".\block.FBU" ".\block"
+python .\tools\ispsoft_codec.py build-package ".\block" ".\block-new.FBU"
 ```
 
----
+Building a package needs 7-Zip. A copy is in `vendor/7zip`.
 
-### Workflow B: Targeted POU Patching (`pou_patch`)
+## Limits
 
-Update a single POU's code or local variables directly in an existing project:
+- You can edit existing POUs, but not add or delete them.
+- It doesn't compile or download anything. Open the new file in ISPSoft and compile it there before it goes near a PLC.
 
-**Create a New Output File:**
-```powershell
-python .\tools\ispsoft_pou_patch.py `
-  ".\input\project.isp" `
-  --pou "SampleFunctionBlock" `
-  --code ".\edit\SampleFunctionBlock.st" `
-  --vars ".\edit\SampleFunctionBlock.vars.txt" `
-  --output ".\output\project-modified.isp"
-```
+The byte layout and the "Please upgrade your ISPSoft" error are explained in [the guide](docs/ISPSoft_Codec_Decode_Guide.md).
 
-**Atomic In-Place Patching:**
-```powershell
-python .\tools\ispsoft_pou_patch.py `
-  ".\input\project.isp" `
-  --pou "SampleFunctionBlock" `
-  --code ".\edit\SampleFunctionBlock.st" `
-  --in-place
-```
+If a project from another ISPSoft version doesn't open, please open an issue with the error message. Don't attach the project itself if it isn't yours to share.
 
----
-
-### Workflow C: Library Packages (.FBU / .MPU / .FCU / .CLU)
-
-**Extract Package:**
-```powershell
-python .\tools\ispsoft_codec.py extract-package `
-  ".\input\block.FBU" `
-  ".\work\block-package"
-```
-
-**Rebuild Package:**
-```powershell
-python .\tools\ispsoft_codec.py build-package `
-  ".\work\block-package" `
-  ".\output\block-modified.FBU"
-```
-
----
-
-## 📖 Container Byte Layout Specification
-
-In an unprotected `.isp` container, the source payload is stored as raw DEFLATE data immediately after the container header:
-
-| Offset | Length | Description |
-|---|---:|---|
-| `0x0000..0x00A3` | 164 bytes | ISPSoft Container Header |
-| `0x00A4` | 2 bytes | Compression Method (`8` = DEFLATE) |
-| `0x00A6` | 4 bytes | Uncompressed Source CRC-32 Checksum |
-| `0x00AA..EOF` | Variable | Headerless Raw DEFLATE Stream (zlib `wbits=-15`) |
-
-For the complete technical breakdown, header fields, and version warning resolutions, see [docs/ISPSoft_Codec_Decode_Guide.md](file:///docs/ISPSoft_Codec_Decode_Guide.md).
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to open issues or submit Pull Requests.
-
-1. Fork the Repository
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
-## 📜 License
-
-Distributed under the [MIT License](LICENSE). Embedded portable 7-Zip binaries are redistributed under their respective license (`vendor/7zip/License.txt`).
+MIT license. 7-Zip has [its own license](vendor/7zip/License.txt).
